@@ -2,7 +2,7 @@ import random
 
 from sacados.instances import charger
 from sacados.validation import valider
-from sacados.selection import qualites, probabilites, tirer_selon, normaliser_minmax
+from sacados.selection import qualites, probabilites, tirer_selon, normaliser_minmax, choisir
 from sacados.tentative import tentative, solveur_budget
 
 C3 = charger("cours_3")
@@ -27,6 +27,22 @@ def test_q5():
     assert abs(P[0] - 0.535) < 1e-3 and abs(P[1] - 0.2325) < 1e-3
     assert tirer_selon([0, 1, 2], P, 0.60) == 1       # objet B
 
+def test_frequences_tirage_pondere():
+    candidats = [0, 1, 2]
+    scores = qualites(O, "densite")
+    P = probabilites(candidats, scores, 0.10)
+
+    rng = random.Random(123)
+    repetitions = 10000
+    comptes = [0, 0, 0]
+
+    for _ in range(repetitions):
+        j = choisir(candidats, rng, scores, 0.10)
+        comptes[j] += 1
+
+    frequences = [c / repetitions for c in comptes]
+
+    assert all(abs(f - p) < 0.02 for f, p in zip(frequences, P))
 
 def test_glouton_uniforme_sur_ex_aequo():
     assert probabilites([0, 1], [5.0, 5.0], 0) == [0.5, 0.5]
@@ -47,6 +63,23 @@ def test_qualite6_gloutons():
 def test_solveur_budget_impossible():
     assert solveur_budget(O, K, 11, 50, random.Random(1))[0] == "INCONNU"
 
+def test_solveur_budget_oui():
+    q6 = charger("qualite_6")
+    scores = qualites(q6.objets, "densite")
+
+    statut, temoin = solveur_budget(
+        q6.objets,
+        10,
+        25,
+        1,
+        random.Random(1),
+        scores,
+        0
+    )
+
+    assert statut == "OUI"
+    assert temoin is not None
+    assert valider(q6.objets, 10, 25, temoin)
 
 def test_compromis10_structure():
     c = charger("compromis_10")
